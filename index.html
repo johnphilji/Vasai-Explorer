@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Vasai Explorer</title>
+<meta name="claude:search" content="A 3D open-world exploration game of Vasai, Maharashtra, built from real map data. Walk, cycle, or drive an auto-rickshaw, motorbike or car from Vasai Road station to Vasai Fort, and board a Western line local train across the creek. Realistic streets, haze and sunsets with yellow station-board signs. Also: Vasai driving simulator, bike ride game, city explorer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="src/ui/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3D view of Vasai"></canvas>
+<div id="fade"></div>
+<section id="title">
+  <div class="board"><span lang="mr">वसई</span><h1>Vasai Explorer</h1></div>
+  <p>The real streets of Vasai, from the station to the fort. Walk, ride, or catch the next local across the creek.</p>
+  <div id="pick" role="radiogroup" aria-label="Choose how to start"></div>
+  <div class="go"><button id="start" class="main" disabled>Loading the map</button><button id="resume" hidden>Continue last ride</button></div>
+  <div id="bar"><i></i></div>
+  <small>Map data © OpenStreetMap contributors, Overture Maps, Google and Microsoft buildings. Most building heights are estimates.</small>
+</section>
+<div id="hud" hidden>
+  <div id="where"><b id="area">Vasai Road</b><span id="road"></span></div>
+  <nav id="tools">
+    <button data-k="KeyC" title="Camera (C)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Camera</span></button>
+    <button data-k="KeyT" title="Time of day (T)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span id="clock">17:20</span></button>
+    <button data-k="KeyR" title="Rain (R)"><svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.600 1A3.500 3.500 0 0 1 17 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg><span>Rain</span></button>
+    <button data-k="KeyN" title="Sound (N)"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg><span id="snd">Sound</span></button>
+    <button data-k="KeyQ" title="Graphics quality (Q)"><svg viewBox="0 0 24 24"><path d="M4 18l5-7 4 5 3-4 4 6zM4 5h16"/></svg><span id="qual">Auto</span></button>
+  </nav>
+  <div id="modes"></div>
+  <button id="mini" title="Open the map (M)"><canvas width="360" height="360"></canvas><span id="dest"></span></button>
+  <div id="speed"><b>0</b><span>km/h</span></div>
+  <button id="act" hidden></button>
+  <div id="toast" role="status"></div>
+  <div id="train" hidden></div>
+  <div id="keys">W A S D move · Shift faster · Space brake or jump · Mouse look · E board train · 1–5 vehicle · H horn · M map</div>
+  <div id="touch"><div id="stick"><i></i></div><div class="pads"><button data-t="horn">Horn</button><button data-t="boost">Boost</button><button data-t="jump">Brake</button></div></div>
+</div>
+<button id="skip" hidden>Skip flyover</button>
+<section id="map" hidden aria-label="Map of Vasai"><canvas></canvas><header><h2>Vasai</h2><button id="mclose">Close map</button></header><aside><p id="found"></p><div id="spots"></div></aside><div id="mpop" hidden></div></section>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

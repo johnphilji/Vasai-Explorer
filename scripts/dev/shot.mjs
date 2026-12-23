@@ -1,0 +1,6 @@
+// node scripts/dev/shot.mjs out.png '<js run in page with game g>' ... : quick looks at the game (software rendering)
+import { createRequire } from 'module'; const { chromium } = createRequire('/')('playwright');
+const [dir, ...jobs] = process.argv.slice(2), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1100, height: 640 } });
+p.on('console', m => ['error', 'warning'].includes(m.type()) && !/GPU stall|fonts|ERR_|swiftshader/i.test(m.text()) && console.log(m.type(), m.text().slice(0, 900))); p.on('pageerror', e => console.log('PAGEERR', e.stack.slice(0, 600)));
+const t = Date.now(); await p.goto('http://localhost:8123/#qa'); await p.waitForFunction(() => document.documentElement.dataset.ready || /Could not/.test(document.querySelector('#start').textContent), null, { timeout: 90000 }); console.log('ready', Date.now() - t, 'ms', await p.textContent('#title p'));
+let i = 0; for (const j of jobs) { const r = await p.evaluate(async j => { const g = window.game; g.auto = false; return await new Function('g', `return (async()=>{${j}})()`)(g); }, j); await p.screenshot({ path: `${dir}/s${i}.png` }); console.log('shot', i++, JSON.stringify(r) ?? '', Date.now() - t); } await b.close();
