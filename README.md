@@ -30,6 +30,7 @@ Touch controls appear on phones, and gamepads work.
 - `src/trains/`: coaches, tracks, timetable
 - `src/player/`: movement and boarding
 - `src/ui/`: map, styles
+- `src/world/heritage.js`: Kaul's Heritage City, the first detailed neighbourhood
 - `data/`: the built world, loaded in 2 km blocks
 
 ## Rebuild the map
@@ -46,10 +47,12 @@ npm run data
 
 ## Tests
 
-`npm run qa` drives the real game without drawing it: 20 checkpoints from the station to Papdy, Sandor, the fort and Suruchi Beach; every building and road; every station staircase; a train ride each way; and crashes into walls in every vehicle. It needs Playwright.
+`npm run qa` checks every shop front in Kaul's Heritage City and drives the real game without drawing it: 20 checkpoints from the station to Papdy, Sandor, the fort and Suruchi Beach; every building and road; every station staircase; a train ride each way; and crashes into walls in every vehicle. It needs Playwright.
 
 ## What is real and what is not
 
 Roads, rail lines, building outlines, shop names, water and terrain come from map data. Most building heights are estimates. Facades, trees, the fort ruins, the stations, the train timetable and the Marathi trade lines on shop signs are made for the game.
 
 Map data © OpenStreetMap contributors, Overture Maps Foundation, Google and Microsoft (ODbL). Terrain: AWS Terrain Tiles.
+
+In Kaul's Heritage City the roads, tower outlines and shop names are map data. Colours, balconies and empty-shop numbers are assumed, and some towers may carry a neighbour's name.

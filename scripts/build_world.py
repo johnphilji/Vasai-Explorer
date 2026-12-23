@@ -370,10 +370,10 @@ for k in LI:
     # kind: 0 house/tiled 1 house/flat 2 apartments 3 shed 4 church 5 temple 6 mosque 7 ruin 8 commercial
     if t in(1,2,3): kind=t+3; n_=2
     elif t==5 or math.hypot(c.x-fortP[0],c.y-fortP[1])<330: kind=7;n_=1
-    elif isind and a>140 or a>1500 and urb<.55: kind=3;n_=2 if a<900 else 3
+    elif isind and a>140 or a>1500 and urb<.55 and (c.x>400 or dn<.3) and comp>.7: kind=3;n_=2 if a<900 else 3
     elif a<75: kind=0 if r<(.75 if urb<.35 else .35) else 1; n_=1 if r<.75 or urb<.3 else 2
     elif a<150: kind=0 if r<.55-urb*.55 else 1; n_=1+(rng.random()<.35+urb*.5)+(urb>.6 and rng.random()<.4)
-    elif urb>.22 or dn>.75: kind=2; n_=int(np.clip(round(3.4+urb*1.8+rng.normal(0,1)+(a>380)*.8),2,8))
+    elif urb>.22 or dn>.75 or a>600: kind=2; n_=int(np.clip(round(3.4+urb*1.8+rng.normal(0,1)+(a>380)*.8),2,8))
     else: kind=0 if r<.35 else 1; n_=2+(rng.random()<.25)
     if kind==2 and a>260 and urb>.3 and a<1400:
         gc=math.hypot(c.x-stn[5][0],c.y-stn[5][1])<1300

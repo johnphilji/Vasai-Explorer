@@ -6,7 +6,7 @@
   "description": "3D browser exploration game of Vasai, Maharashtra, built from real map data",
   "scripts": {
     "start": "python3 -m http.server 8123",
-    "data": "python3 scripts/fetch_overture.py && python3 scripts/fetch_elevation.py && python3 scripts/build_world.py",
+    "data": "python3 scripts/fetch_overture.py && python3 scripts/fetch_elevation.py && python3 scripts/build_world.py && python3 scripts/build_heritage.py",
     "qa": "node scripts/qa_bot.mjs"
   }
 }
