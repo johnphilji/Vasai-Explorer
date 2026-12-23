@@ -56,7 +56,8 @@ hull = U.buffer(6.5).buffer(-6.5); med = hull.difference(U).buffer(-.05).interse
 polys = lambda g: [p for p in (getattr(g, "geoms", None) or [g]) if p.geom_type == "Polygon"]
 isl = [Polygon(i).buffer(-.05) for q in polys(U) for i in q.interiors if 40 < Polygon(i).area < 1500 and Polygon(i).centroid.distance(centre) < 40]; med = unary_union([med] + isl); print('island', [round(i.area) for i in isl])
 med = [p.simplify(.15) for p in polys(med) if p.area > 40 and not p.intersects(B)]
-walk = U.buffer(3.2).union(BH.buffer(7)).buffer(2).buffer(-2).difference(unary_union([U, B] + med)).intersection(area).simplify(.15)
+base = U.buffer(3.2).union(BH.buffer(7)).buffer(2).buffer(-2); base = unary_union([base] + [Polygon(i) for q in polys(base) for i in q.interiors if Polygon(i).area < 500])  # pave small leftover gaps
+walk = base.difference(unary_union([U, B] + med)).intersection(area).simplify(.15)
 walk = [p for p in polys(walk) if p.area > 4]
 ring = lambda c: [round(v, 2) for q in list(c.coords)[:-1] for v in q[:2]]
 out = {"c": [CX, CZ, R], "b": H, "shops": S, "med": [ring(p.exterior) for p in med], "walk": [[ring(p.exterior)] + [ring(i) for i in p.interiors if Polygon(i).area > .5] for p in walk]}
