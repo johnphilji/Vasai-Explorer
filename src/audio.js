@@ -1,5 +1,5 @@
 // All sound is synthesised: engines, horns, trains, sea wind, gulls and spoken station announcements.
-import { clamp } from './world/gfx.js';
+import { clamp } from './gfx.js';
 export class Sound {
   constructor() { this.on = true; this.t = {}; }
   start() { if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { this.c = new C(); } catch { return; } const c = this.c, m = this.m = c.createGain(); m.gain.value = this.on ? .6 : 0; const cp = c.createDynamicsCompressor(); m.connect(cp); cp.connect(c.destination);
