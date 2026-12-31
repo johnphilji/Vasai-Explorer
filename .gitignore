@@ -1,3 +1,6 @@
 raw/
 node_modules/
 __pycache__/
+data/scan/
+data/models/
+data/people/

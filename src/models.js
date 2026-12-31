@@ -1,5 +1,5 @@
 // Every vehicle, person, animal, tree and street object, built from code.
-import { T, U, mk, col, leafTex, hash } from './gfx.js';
+import { T, U, mk, col, hash } from './gfx.js';
 const M = new T.Matrix4(), Q = new T.Quaternion(), EU = new T.Euler(), V = new T.Vector3(), ONE = new T.Vector3(1, 1, 1);
 /** Merges coloured primitives into one geometry. aM = (tintable paint, gloss, lamp: 1 head 2 tail 3 indicator). aL = limb swing (pivot height, amount). */
 export class Kit {
@@ -23,14 +23,15 @@ export class Kit {
   wheel(r, w, x, y, z, rim = '#b9bdc0') { this.cyl(r, r, w, x, y, z, '#17181a', { rz: Math.PI / 2 }, 18); return this.cyl(r * .62, r * .62, w + .02, x, y, z, rim, { rz: Math.PI / 2, gloss: .5 }, 10); }
   geo() { const g = new T.BufferGeometry(), f = (n, a, s) => g.setAttribute(n, new T.Float32BufferAttribute(a, s)); f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('aM', this.m, 3); f('aL', this.l, 2); return g; }
 }
+export const WOOD = { value: null };
 /** One material for all solid models: tint, gloss that reflects the sky, lamps, swinging limbs. */
-export const solid = mk(new T.MeshLambertMaterial({ vertexColors: true }), 'solid', {
-  vh: `uniform vec2 uWalk; attribute vec3 aM; attribute vec2 aL; varying vec3 vM; varying vec3 vWN; varying float vH;\n`,
+export const solid = mk(new T.MeshStandardMaterial({ vertexColors: true }), 'solid', {
+  vh: `uniform vec2 uWalk; attribute vec3 aM; attribute vec2 aL; varying vec3 vM; varying vec3 vWN; varying float vH; varying vec3 vLP;\n`,
   v: [['color_vertex', `vColor=color; vM=aM;
    #ifdef USE_INSTANCING_COLOR
     vColor=mix(color,instanceColor*(.6+.4*color),aM.x);
    #endif`],
-  ['begin_vertex', `vec3 transformed=position; vH=position.y;
+  ['begin_vertex', `vec3 transformed=position; vH=position.y; vLP=position;
    #ifdef USE_INSTANCING
     if(aL.y!=0.){ float ph=instanceMatrix[3].x*3.+instanceMatrix[3].z*2.; float an=sin(uTime*7.+ph)*aL.y; float yy=position.y-aL.x; transformed.z=position.z*cos(an)-yy*sin(an); transformed.y=aL.x+yy*cos(an)+position.z*sin(an); }
    #else
@@ -38,13 +39,13 @@ export const solid = mk(new T.MeshLambertMaterial({ vertexColors: true }), 'soli
    #endif`],
   ['defaultnormal_vertex', `#include <defaultnormal_vertex>
    vWN=(vec4(transformedNormal,0.)*viewMatrix).xyz;`]],
-  fh: `varying vec3 vM; varying vec3 vWN; varying float vH;\n`,
-  f: [['opaque_fragment', `vec3 WV=normalize(vFW), WN=normalize(vWN); vec3 rf=reflect(WV,WN); float fr=.08+.92*pow(1.-abs(dot(WV,WN)),4.);
-   vec3 env=mix(uSky*.35,uSky*1.5,smoothstep(-.15,.35,rf.y)); outgoingLight=mix(outgoingLight,env,clamp(fr*vM.y,0.,.85)); outgoingLight+=vM.y*directLight.color*pow(max(dot(rf,uSunDir),0.),90.)*.5*(1.-uNight);
-   if(vM.z>.5){ vec3 lc=vM.z<1.5?vec3(1.,.93,.75):vM.z<2.5?vec3(1.,.07,.03):vec3(1.,.5,.05); outgoingLight+=lc*(vM.z<1.5?uNight*2.6:.12+uNight*1.5); }
-   #include <opaque_fragment>`]],
+  u: { uWood: WOOD }, fh: `varying vec3 vM; varying vec3 vWN; varying float vH; varying vec3 vLP; uniform sampler2D uWood;\n`,
+  f: [['color_fragment', `#include <color_fragment>
+   { vec3 dw=vFW+cameraPosition; float dg=texture2D(uNoise,dw.xz*.9+dw.y*vec2(.4,.7)).g; diffuseColor.rgb*=mix(.86+dg*.26,1.,min(vM.y,1.)*.7);
+    vec3 bc=diffuseColor.rgb; float wdn=smoothstep(1.35,1.7,bc.r/max(bc.g,.001))*smoothstep(1.25,1.6,bc.g/max(bc.b,.001))*step(vM.z,.5)*(1.-step(2.6,bc.r/max(bc.g,.001))); if(wdn>.01){ vec3 ln=abs(normalize(cross(dFdx(vLP),dFdy(vLP)))); vec2 wu=ln.y>.6?vLP.xz:ln.x>.6?vLP.zy:vLP.xy; vec3 wt=texture2D(uWood,wu*vec2(.9,1.6)).rgb; diffuseColor.rgb*=mix(vec3(1.),wt/.42,wdn*.85); } }`],
+  ['roughnessmap_fragment', 'float roughnessFactor=mix(.82,.16,clamp(vM.y,0.,1.));'], ['lights_physical_fragment', `#include <lights_physical_fragment>\n material.specularColor=vec3(mix(.03,.055,clamp(vM.y,0.,1.)));`],
+  ['emissivemap_fragment', `if(vM.z>.5){ vec3 lc=vM.z<1.5?vec3(1.,.93,.75):vM.z<2.5?vec3(1.,.07,.03):vec3(1.,.5,.05); totalEmissiveRadiance+=lc*(vM.z<1.5?.05+uNight*2.6:.05+uNight*1.2); }`]],
 });
-solid.onBeforeCompile = (f => s => { f(s); s.fragmentShader = s.fragmentShader.replace('vM.y*directLight.color', 'vM.y*vec3(1.,.9,.75)'); })(solid.onBeforeCompile);
 
 export function person(k, { x = 0, y = 0, z = 0, pose = 'walk', shirt = '#fff', pants = '#39404d', skin = '#8a5a3c', hair = '#1a1412', saree = 0, helmet = 0, tint = 1, bars = [.3, .95, -.45], legs = 1, s = 1 } = {}) {
   const A = (a, b, r, c, o, r2) => k.tube([x + a[0] * s, y + a[1] * s, z + a[2] * s], [x + b[0] * s, y + b[1] * s, z + b[2] * s], r * s, c, o, (r2 ?? r) * s), B = (r, a, c, o) => k.ball(r * s, x + a[0] * s, y + a[1] * s, z + a[2] * s, c, o, 9), P = { paint: tint };
@@ -104,8 +105,7 @@ export const MODELS = {
     k.side([[.1, .3], [.14, .92], [1.16, .95], [1.28, .55], [1.2, .28]], 1.28, B, { ...g }); k.box(1.2, .1, 1.7, 0, .3, -.1, B); k.side([[-.98, 1.52], [-.86, 1.66], [.9, 1.74], [1.2, 1.56], [1.2, 1.46], [-.9, 1.46]], 1.26, Y, { bevel: .07 }); k.box(1.24, .56, .05, 0, 1.24, 1.17, Y); k.box(.62, .24, .055, 0, 1.3, 1.17, '#1b2327', g);
     k.side([[-1.0, 1.0], [-.94, 1.5], [-.9, 1.5], [-.96, 1.0]], .98, '#26343a', { gloss: 1.2, bevel: 0 });
     for (const d of [-1, 1]) { k.tube([d * .46, .98, -1.0], [d * .56, 1.5, -.92], .025, Y); k.tube([d * .6, .9, .16], [d * .59, 1.5, .16], .025, B); k.box(.03, .56, .3, d * .62, 1.22, 1.0, Y); k.wheel(.21, .11, d * .56, .21, .82, Y); k.box(.14, .1, .04, d * .5, .7, 1.27, '#b3150f', { lamp: 2 }); k.box(.03, .2, .9, d * .64, .52, .7, Y); }
-    k.wheel(.21, .11, 0, .21, -1.02, Y); k.cyl(.1, .1, .05, 0, .78, -1.21, '#fff6da', { rx: Math.PI / 2, lamp: 1, gloss: 1 }); k.box(1.05, .14, .4, 0, .62, .72, '#4a1713'); k.box(1.05, .42, .1, 0, .84, 1.0, '#4a1713'); k.box(.4, .09, .013, 0, .5, 1.3, '#f3c325');
-    person(k, { y: .74, z: -.22, pose: 'sit', shirt: '#b59a68', bars: [.24, .24, -.5], pants: '#8d7850', tint: 0 }); person(k, { x: .22, y: .72, z: .72, pose: 'sit', shirt: '#8a3d5c', bars: [.12, .1, -.36], tint: 0 }); }),
+    k.wheel(.21, .11, 0, .21, -1.02, Y); k.cyl(.1, .1, .05, 0, .78, -1.21, '#fff6da', { rx: Math.PI / 2, lamp: 1, gloss: 1 }); k.box(1.05, .14, .4, 0, .62, .72, '#4a1713'); k.box(1.05, .42, .1, 0, .84, 1.0, '#4a1713'); k.box(.4, .09, .013, 0, .5, 1.3, '#f3c325'); }),
   moto: () => G(k => { motoBody(k, '#fff', 1); for (const z of [-.72, .63]) k.wheel(.31, .09, 0, .31, z); }),
   scooter: () => G(k => { const g = { paint: 1, gloss: .8 }; k.side([[.0, .42], [.1, .74], [.75, .8], [.86, .62], [.7, .4]], .36, '#fff', { ...g, bevel: .08 }); k.side([[-.62, .4], [-.42, 1.0], [-.36, 1.0], [-.42, .4]], .4, '#fff', { ...g, bevel: .04 }); k.box(.34, .06, .5, 0, .3, -.18, '#222'); k.side([[.02, .76], [.06, .84], [.72, .88], [.74, .8]], .28, '#1d1815', { bevel: .03 }); k.box(.62, .05, .06, 0, 1.03, -.4, '#1c1c1c'); k.box(.2, .15, .1, 0, 1.0, -.46, '#fff', g); k.box(.14, .09, .03, 0, .99, -.52, '#fff6da', { lamp: 1 }); k.box(.16, .07, .03, 0, .66, .87, '#b3150f', { lamp: 2 }); k.wheel(.23, .09, 0, .23, -.6); k.wheel(.23, .09, 0, .23, .56); }),
   bus: (R = '#c4242b') => G(k => { const g = { gloss: .55 }; k.side([[-4.7, .4], [-4.78, 1.3], [-4.6, 2.86], [-4.4, 3.02], [4.6, 3.02], [4.75, 2.8], [4.75, .4]], 2.46, R, { ...g, bevel: .09 }); k.box(2.49, .34, 9.3, 0, .98, 0, '#f0ead8', g); k.box(2.5, .85, 8.3, 0, 1.92, .25, '#141c20', { gloss: 1.2 }); k.box(2.2, 1.15, .06, 0, 1.9, -4.72, '#141c20', { gloss: 1.3, rx: .1 }); k.box(1.7, .3, .05, 0, 2.74, -4.66, '#ff9d1c', { lamp: 3 }); for (let i = 0; i < 9; i++) k.box(2.52, .86, .07, 0, 1.92, -3.7 + i * 1.0, R); for (const d of [-1, 1]) { k.box(.3, .2, .06, d * .9, .85, -4.78, '#fff6da', { lamp: 1 }); k.box(.16, .4, .06, d * 1.05, 1.0, 4.77, '#b3150f', { lamp: 2 }); for (const z of [-2.9, 2.6]) k.wheel(.48, .3, d * 1.06, .48, z, '#8b9092'); } k.box(1.8, .7, .05, 0, 2.1, 4.76, '#141c20', { gloss: 1 }); plate(k, 4.8, .7); }),
@@ -134,28 +134,3 @@ export const MODELS = {
   boat: () => G(k => { k.side([[-4.6, 1.7], [-3.2, .2], [3.4, .1], [4, 1.35], [2, 1.05], [-2, 1.1]], 2.1, '#2470a8', { nose: 1.6, bevel: .15 }); k.side([[-4.7, 1.82], [-4.3, 1.62], [-2, 1.02], [2, .98], [4.05, 1.3], [4.05, 1.45], [2, 1.15], [-2, 1.2]], 2.2, '#e9d26a', { nose: 1.6, bevel: .06 }); k.box(1.4, 1.2, 1.5, 0, 1.75, 2.1, '#e9e4d4'); k.tube([0, 1, -.6], [0, 5.5, -.6], .07, '#7a5a3a'); k.add(new T.PlaneGeometry(.9, .6), '#ff7a1f', { x: .48, y: 5.1, z: -.6 }); k.add(new T.PlaneGeometry(.9, .6), '#ff7a1f', { x: .48, y: 5.1, z: -.61, ry: Math.PI }); }),
 };
 
-/* ---------- plants ---------- */
-const leaf = { value: null };
-export function initLeaf() { leaf.value = leafTex(); foliage.map = leaf.value; foliage.needsUpdate = true; depthLeaf.map = leaf.value; }
-const SWAY = `vec3 transformed=position;
- #ifdef USE_INSTANCING
-  vec3 ip=instanceMatrix[3].xyz; float sw=sin(uTime*1.3+ip.x*.31+ip.z*.17+position.y*.4)*(.012+.03*uWet)*max(position.y-1.,0.); transformed.x+=sw; transformed.z+=sw*.6;
-  transformed*=1.-smoothstep(uFar*.82,uFar,distance(ip.xz,cameraPosition.xz));
- #endif`;
-export const foliage = mk(new T.MeshLambertMaterial({ vertexColors: true, alphaTest: .42, side: T.DoubleSide }), 'foliage', { v: [['begin_vertex', SWAY]], f: [['opaque_fragment', `float bk=pow(max(dot(normalize(vFW),uSunDir),0.),3.); outgoingLight+=diffuseColor.rgb*vec3(1.,.85,.35)*bk*.9*(1.-uNight)*(1.-uWet*.7);\n#include <opaque_fragment>`]] });
-foliage.onBeforeCompile = (f => s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal=normalize(vNormal);'); })(foliage.onBeforeCompile);
-export const depthLeaf = mk(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, alphaTest: .42 }), 'leafdepth', { v: [['begin_vertex', SWAY]] });
-class Plant { // position, smooth "ball" normals, uv, colour
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
-  quad(P, uv, c, nf) { const k = col(c); for (const i of [0, 1, 2, 0, 2, 3]) { const v = P[i]; this.p.push(...v); const n = nf(v); const l = Math.hypot(...n) || 1; this.n.push(n[0] / l, n[1] / l, n[2] / l); this.u.push(...uv[i]); this.c.push(k.r, k.g, k.b); } }
-  trunk(path, r0, r1, c = '#ffffff', s = 6) { for (let i = 0; i < path.length - 1; i++) { const a = path[i], b = path[i + 1], f = i / (path.length - 1), g = (i + 1) / (path.length - 1), ra = r0 + (r1 - r0) * f, rb = r0 + (r1 - r0) * g; for (let j = 0; j < s; j++) { const t = j / s * 6.283, u = (j + 1) / s * 6.283, q = (o, r, t) => [o[0] + Math.cos(t) * r, o[1], o[2] + Math.sin(t) * r]; this.quad([q(a, ra, t), q(a, ra, u), q(b, rb, u), q(b, rb, t)], [[.55, .02], [.95, .02], [.95, .48], [.55, .48]], c, v => [v[0] - a[0], .1, v[2] - a[2]]); } } }
-  card(o, w, h, yaw, pitch, uv, c, ctr) { const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const x = a * w / 2, y = b * h / 2 * cp, z = b * h / 2 * sp; return [o[0] + x * cy + z * sy, o[1] + y, o[2] - x * sy + z * cy]; }); this.quad(P, uv, c, v => [v[0] - ctr[0], (v[1] - ctr[1]) * 1.1 + .5, v[2] - ctr[2]]); }
-  geo() { const g = new T.BufferGeometry(); for (const [n, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(n, new T.Float32BufferAttribute(a, s)); return g; }
-}
-const LF = [[.52, .52], [.98, .52], [.98, .98], [.52, .98]], BU = [[.02, .02], [.48, .02], [.48, .48], [.02, .48]];
-export const PLANTS = {
-  palm: () => { const t = new Plant(), H = 9, top = [1.1, H, .3]; t.trunk([[0, -.4, 0], [.12, 2.5, .02], [.45, 5.8, .1], top], .2, .11, '#d9cbb4'); for (let i = 0; i < 13; i++) { const a = i * 2.4, up = .75 - (i % 13) / 13 * 1.35, L = 3.7; let p = top, an = up; const w = .95; for (let s = 0; s < 3; s++) { const l = L / 3, q = [p[0] + Math.cos(a) * Math.cos(an) * l, p[1] + Math.sin(an) * l, p[2] + Math.sin(a) * Math.cos(an) * l], sx = -Math.sin(a) * w / 2, sz = Math.cos(a) * w / 2, v0 = .5 + (s / 3) * .49, v1 = .5 + ((s + 1) / 3) * .49; t.quad([[p[0] - sx, p[1], p[2] - sz], [p[0] + sx, p[1], p[2] + sz], [q[0] + sx, q[1], q[2] + sz], [q[0] - sx, q[1], q[2] - sz]], [[.02, v0], [.48, v0], [.48, v1], [.02, v1]], ['#ffffff', '#f1f3c8', '#dfe8b0'][i % 3], v => [Math.cos(a) * .5, 1, Math.sin(a) * .5]); p = q; an -= .55; } } for (let i = 0; i < 4; i++) t.card([top[0] + Math.cos(i * 1.6) * .22, H - .25, top[2] + Math.sin(i * 1.6) * .22], .34, .34, i, 0, [[.6, .1], [.7, .1], [.7, .2], [.6, .2]], '#7fae4a', top); return t.geo(); },
-  tree: () => { const t = new Plant(), c = [0, 5.2, 0]; t.trunk([[0, -.4, 0], [.1, 1.6, 0], [0, 3.6, .1]], .26, .17, '#cdb9a0'); t.trunk([[0, 2.6, 0], [1.3, 4.6, .5]], .13, .06, '#cdb9a0', 4); t.trunk([[0, 2.8, 0], [-1.2, 4.8, -.7]], .13, .06, '#cdb9a0', 4); for (let i = 0; i < 15; i++) { const a = i * 2.4, y = 1 - i / 14 * 1.7, r = Math.sqrt(Math.max(0, 1 - y * y * .8)) * 1.75, s = 3.1 + hash(i, 3) * .9; t.card([Math.cos(a) * r, c[1] + y * 1.5, Math.sin(a) * r], s, s, a + 1.2, (hash(i, 7) - .5) * 1.4, LF, ['#ffffff', '#e6efc4', '#cfe0b4'][i % 3], c); } return t.geo(); },
-  banyan: () => { const t = new Plant(), c = [0, 6.5, 0]; for (let i = 0; i < 7; i++) { const a = i * .9, r = i ? .55 : 0; t.trunk([[Math.cos(a) * r, -.4, Math.sin(a) * r], [Math.cos(a) * r * 1.2, 2.6, Math.sin(a) * r * 1.2], [Math.cos(a) * 3, 5.6, Math.sin(a) * 3]], .42, .16, '#b8a68e', 5); } for (let i = 0; i < 9; i++) { const a = i * .7 + .3, r = 2.6 + hash(i) * 1.6; t.trunk([[Math.cos(a) * r, 0, Math.sin(a) * r], [Math.cos(a) * r, 5, Math.sin(a) * r]], .05, .03, '#a6957f', 3); } for (let i = 0; i < 26; i++) { const a = i * 2.4, y = 1 - i / 25 * 1.35, r = Math.sqrt(Math.max(0, 1 - y * y * .8)) * 4.6, s = 4.2 + hash(i, 5) * 1.4; t.card([Math.cos(a) * r, c[1] + y * 2.1, Math.sin(a) * r], s, s, a + 1, (hash(i, 9) - .5) * 1.5, LF, ['#e9f0d0', '#cfdcb2', '#b9cfa0'][i % 3], c); } return t.geo(); },
-  bush: () => { const t = new Plant(), c = [0, .3, 0]; for (let i = 0; i < 5; i++) t.card([(hash(i, 1) - .5) * 1.3, .72, (hash(i, 2) - .5) * 1.3], 2.3, 1.75, i * 1.25, .1, BU, ['#ffffff', '#dfe8bf'][i % 2], c); return t.geo(); },
-};

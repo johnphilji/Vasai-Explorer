@@ -3,7 +3,7 @@ import { T, U, clamp, lerp } from './gfx.js';
 import { solid } from './models.js';
 import { vehicle, VEH } from './props.js';
 import { Actor } from './folk.js';
-export const CAST = [{ id: 'm0', top: '#22497a', low: '#1e222b', skin: .42, hair: .05, beard: .2, print: 1, bag: 1 }, { id: 'f0', top: '#c98a1c', low: '#26344f', skin: .55, hair: .3, print: 0, bag: 1 }, { id: 'm3', top: '#e4e1d8', low: '#33456a', skin: .3, hair: .1, beard: .85, bag: 1 }, { id: 'f2', top: '#7a2b38', low: '#1c1e24', skin: .62, hair: .55, bag: 1 }, { id: 'm1', top: '#6d8fae', low: '#4a4640', skin: .2, hair: 0, beard: .35, bag: 1 }, { id: 'f1', top: '#2c6b66', low: '#e6dcc8', skin: .48, hair: .12, bag: 1 }];
+export const CAST = [{ id: 'm0', skin: .5, hair: 0, bag: 1 }, { id: 'f0', skin: .55, hair: .3, bag: 1 }, { id: 'm4', skin: .36, hair: 0, dye: [.9, .9, .92], bag: 1 }, { id: 'f3', skin: .42, hair: .1, bag: 1 }, { id: 'm5', skin: .28, hair: 0, hue: .55, bag: 1 }, { id: 'f1', skin: .6, hair: .2, bag: 1 }];
 export class Player {
   constructor(scene, W) { Object.assign(this, { W, x: 0, y: 0, z: 0, yaw: 0, v: 0, vx: 0, vz: 0, vy: 0, fl: -1, steer: 0, spin: 0, ped: 0, camYaw: 0, camPitch: .14, look: 0, first: 0, fov: 62, lean: 0, snap: 1, veh: null, hitV: 0, o: {}, dist: 0 }); this.scene = scene; this.root = new T.Group(); scene.add(this.root); this.c = new T.Vector3(); this.X = new T.Vector3(); this.cars = []; vehicle.mat = solid; }
   dress(i) { this.who = i; if (this.body) this.root.remove(this.body); this.actor = new Actor(CAST[i % CAST.length]); this.body = this.actor.root; this.root.add(this.body); this.root.rotation.order = 'YXZ'; }
