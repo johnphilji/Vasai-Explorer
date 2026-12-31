@@ -10,9 +10,11 @@ const FOGV = `#include <fog_vertex>
 const FOGF = `
 #ifdef USE_FOG
  float fd=length(vFW); float ff=1.-exp(-pow(fd*fogDensity,1.5));
- vec3 fc=mix(fogColor,uGlow,pow(max(dot(vFW/fd,uSunDir),0.),6.)*.75);
+ vec3 fc=inv(mix(uHor,uGlow,pow(max(dot(vFW/fd,uSunDir),0.),6.)*.75));
  gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,ff);
 #endif`;
+/* sky and haze are chosen as screen colours; this undoes the film curve in post.js */
+export const INV = `vec3 inv(vec3 c){ c=pow(clamp(c,0.,.985),vec3(2.2)); vec3 b=.59*c-.03,a=2.43*c-2.51; return max(vec3(0.),(-b-sqrt(max(b*b-.56*a*c,0.)))/(2.*a)); }\n`;
 const HEAD = `varying vec3 vFW; uniform vec3 uSunDir,uGlow,uSky,uHor; uniform float uNight,uTime,uWet,uFar; uniform sampler2D uNoise;\n`;
 /** Adds sun-tinted haze and shared uniforms to a material. v/f are [chunk, code] replacements. */
 export function mk(mat, key, { vh = '', fh = '', v = [], f = [], u = {} } = {}) {
@@ -21,7 +23,7 @@ export function mk(mat, key, { vh = '', fh = '', v = [], f = [], u = {} } = {}) 
     let a = s.vertexShader.replace('#include <fog_vertex>', FOGV), b = s.fragmentShader.replace('#include <fog_fragment>', FOGF);
     for (const [k, c] of v) a = a.replace(`#include <${k}>`, c);
     for (const [k, c] of f) b = b.replace(`#include <${k}>`, c);
-    s.vertexShader = HEAD + vh + a; s.fragmentShader = HEAD + fh + b;
+    s.vertexShader = HEAD + vh + a; s.fragmentShader = HEAD + INV + fh + b;
   };
   mat.customProgramCacheKey = () => key;
   return mat;
@@ -114,13 +116,13 @@ export class Sky {
     this.zen = { value: new T.Vector3() }; this.cl = { value: .45 };
     this.mesh = new T.Mesh(new T.SphereGeometry(1, 40, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, toneMapped: false, uniforms: { ...U, zen: this.zen, cl: this.cl },
       vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`,
-      fragmentShader: `varying vec3 d; uniform vec3 zen,uHor,uGlow,uSunDir; uniform float uTime,uNight,cl,uWet; uniform sampler2D uNoise;
+      fragmentShader: `varying vec3 d; uniform vec3 zen,uHor,uGlow,uSunDir; uniform float uTime,uNight,cl,uWet; uniform sampler2D uNoise; ${INV}
+      float fb(vec2 p){ float t=uTime*.0006; return texture2D(uNoise,p*.021+t).r*.5+texture2D(uNoise,p*.052-t).g*.27+texture2D(uNoise,p*.13+t*2.).r*.14+texture2D(uNoise,p*.33).g*.09; }
       void main(){ vec3 v=normalize(d); float y=max(v.y,0.); float s=max(dot(v,uSunDir),0.);
        vec3 c=mix(uHor,zen,pow(y,.48)); c=mix(c,uGlow,pow(s,6.)*.75*(1.-y*.6)); 
-       if(v.y>.015){ vec2 p=v.xz/(v.y+.12); float n=texture2D(uNoise,p*.045+uTime*.0004).r*.62+texture2D(uNoise,p*.16-uTime*.0007).g*.38;
-        float k=smoothstep(1.-cl,1.-cl+.3,n+.13)*smoothstep(.015,.2,v.y); vec3 cc=mix(mix(uHor,vec3(1.),.45*(1.-uNight)),uGlow,pow(s,3.)*.6)*(1.-.45*smoothstep(.55,.95,n)*(.4+uWet)); c=mix(c,cc,k*.85);
+       if(v.y>.015){ vec2 p=v.xz/(v.y+.12); float n=fb(p),n2=fb(p+uSunDir.xz/(uSunDir.y+.35)*.55),e=1.-cl; float k=smoothstep(e,e+.13,n+.08)*smoothstep(.015,.16,v.y),lit=clamp(.62+(n-n2)*3.4-(n-e)*.75,0.,1.); vec3 hi_=mix(mix(uHor,vec3(1.),.72*(1.-uNight)),uGlow,.25+pow(s,3.)*.5),lo_=mix(uHor*.80,zen*.72+.10*(1.-uNight),.45); vec3 cc=mix(lo_,hi_,lit)*(1.-.30*uWet); c=mix(c,cc,k*.94);
         vec2 q=floor(v.xz/(v.y+.4)*190.); float h=fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); c+=step(.9965,h)*uNight*(1.-k)*fract(h*991.)*.9; }
-       float hi=1.-uWet; c+=(uNight>.6?vec3(.8,.85,.95)*smoothstep(.9993,.9995,s):vec3(1.,.93,.75)*(smoothstep(.9990,.9996,s)+pow(s,350.)*.45))*hi; gl_FragColor=vec4(c,1.); }` }));
+       float hi=1.-uWet; c+=(uNight>.6?vec3(.8,.85,.95)*smoothstep(.9993,.9995,s):vec3(1.,.93,.75)*(smoothstep(.9990,.9996,s)+pow(s,350.)*.45))*hi; vec3 o_=inv(c); if(uNight<.6) o_+=vec3(1.,.9,.7)*(smoothstep(.9990,.9996,s)*22.+pow(s,900.)*5.)*hi*(1.-clamp(length(c-uGlow),0.,.4)); gl_FragColor=vec4(o_,1.); }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = -10; scene.add(this.mesh); this.v = new T.Vector3();
   }
   ext(e) { const c = this.sun.shadow.camera; c.left = c.bottom = -e; c.right = c.top = e; c.updateProjectionMatrix(); this.e = e; }
