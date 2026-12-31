@@ -12,7 +12,7 @@ Walk with W A S D, look with the mouse, E to talk or use, M for the map, Tab for
 - `src/city.js` Bandra around it, collisions and routes
 - `src/play.js` the activities, `src/life.js` timetable, tasks and conversations
 - `src/kit.js` scanned models, plants and cars, `src/scan.js` scanned surfaces and skies, `src/folk.js` people
-- `scripts/build_scan.py`, `build_models.py` (with `bake.html`) and `build_people.py` (with `rocketbox.html`) pack the downloaded art into `data/`, then `scripts/pack.py` joins it into the few files the game loads (`pack.py unpack` gives the loose files back)
+- `scripts/build_scan.py`, `build_models.py` (with `bake.html`) and `build_people.py` (with `rocketbox.html`) pack the downloaded art into `data/`
 - the other `scripts/` rebuild `data/campus.json` from map data
 
 Art and its licences: see [CREDITS.md](CREDITS.md).

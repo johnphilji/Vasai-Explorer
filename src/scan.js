@@ -1,12 +1,8 @@
 // Surfaces scanned from real materials (Poly Haven, CC0) and the shader that lays them on the college.
 import { T, U, mk } from './gfx.js';
 export const small = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) < 4;
-const got = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r; }; let idx = null; const packs = {};
-/** progress of the art download, 0 to 1 */
-export const pulled = { n: 0, on: null };
-async function pull(k, L) { const all = L.reduce((a, e) => a + e[2], 0), out = new Uint8Array(L.reduce((a, e) => e[0] === k ? a + e[2] : a, 0)), rd = (await got(`data/art${k}.bin`)).body.getReader(); let at = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; out.set(value, at); at += value.length; pulled.n += value.length / all; pulled.on?.(pulled.n); } if (at !== out.length) throw new Error('art' + k + ' cut short'); return out.buffer; }
-/** one art file, cut out of the packs made by scripts/pack.py */
-export async function art(p) { const I = await (idx ||= got('data/art.json').then(r => r.json())), e = I[p]; if (!e) throw new Error('no art ' + p); const b = await (packs[e[0]] ||= pull(e[0], Object.values(I))); return b.slice(e[1], e[1] + e[2]); }
+/** one art file from data/, tried again once if the network drops it */
+export async function art(p) { for (let i = 0; ; i++) try { const r = await fetch('data/' + p); if (!r.ok) throw new Error(p + ' ' + r.status); return await r.arrayBuffer(); } catch (e) { if (i) throw e; } }
 export const artJSON = async p => JSON.parse(new TextDecoder().decode(await art(p)));
 /** decoded off the main thread; half size on phones */
 export async function image(url, { srgb = 1, mip = 1, wrap = 1, half = small, aniso = 8 } = {}) {

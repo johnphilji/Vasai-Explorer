@@ -16,7 +16,7 @@ import { DAY, LECT, TASKS, CHAT } from './life.js';
 import { initSurf } from './surf.js';
 import { Rain, Security, borrow } from './action.js';
 import { prep } from './campus.js';
-import { loadScan, loadSky, SK, scan, pulled } from './scan.js';
+import { loadScan, loadSky, SK, scan } from './scan.js';
 import * as Play from './play.js';
 const QA = location.hash === '#qa', KEY = 'crce-life', load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = { name: '', who: 0, xp: 0, day: 1, held: 20, att: 13, done: {}, best: {}, floors: [], ...load() }, store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
@@ -123,7 +123,7 @@ function frame(t) { requestAnimationFrame(frame); const raw = (t - last) / 1000;
 /* boot */
 const wait = () => new Promise(r => setTimeout(r)), prog = v => { $('#bar b').style.width = v + '%'; return wait(); };
 async function boot() {
-  size(); U.uNoise.value = noiseTex(); let got = 0; const tick = () => { got++; show(); }, show = () => { $('#bar b').style.width = pulled.n * 14 + got * .08 + '%'; }; pulled.on = show; await Promise.all([loadScan(tick), loadSky(tick), loadModels(tick)]); sky = new Sky(scene, SK); initMats(); WOOD.value = scan('wood'); pulled.on = null; await prog(26); initSurf(); const D = await (await fetch('data/campus.json')).json(); prep(D); await prog(26); await loadFolk(tick); await prog(38); try { await Promise.race([document.fonts.load('800 40px Archivo'), new Promise(r => setTimeout(r, 1500))]); } catch { } ui = G.ui = new UI(D);
+  size(); U.uNoise.value = noiseTex(); let got = 0; const tick = () => { $('#bar b').style.width = ++got * .24 + '%'; }; await Promise.all([loadScan(tick), loadSky(tick), loadModels(tick)]); sky = new Sky(scene, SK); initMats(); WOOD.value = scan('wood'); await prog(28); initSurf(); const D = await (await fetch('data/campus.json')).json(); prep(D); await prog(26); await loadFolk(tick); await prog(38); try { await Promise.race([document.fonts.load('800 40px Archivo'), new Promise(r => setTimeout(r, 1500))]); } catch { } ui = G.ui = new UI(D);
   city = G.city = new City(scene, D); await prog(50); G.people = new People(scene); C = G.college = new College(scene, D, city, G.people); await prog(72); city.plant(C.trees); const W = { city, college: C, traffic: null }; P = G.player = new Player(scene, W); W.traffic = G.traffic = new Traffic(scene, city); const { inPoly } = await import('./build.js'); G.inCampus = (x, z) => inPoly(D.campus, x, z);
   { const bf = C.buildFloor.bind(C); C.buildFloor = f => { const had = C.floors[f].g, g = bf(f); if (!had) G.people.floor(f, g); return g; }; } G.people.start(city, C, D.campus); const d = C.doors[0], dw = d.w.at(d.s, 0, 0); C.doorAt = C.world(dw[0], dw[2]); const at = (s, o) => { const p = d.w.at(d.s + s, 0, o); return C.world(p[0], p[2]); }; const c1 = at(-7.5, 7.6), c2 = at(1.5, 0); C.titleCam = [...c1, ...c2]; const S = C.shed; { const p = D.plots['Taj Lands End']; let b = 1e9; for (const e of city.E) if (!e.foot) for (let i = 0; i < e.P.length; i += 2) { const q = Math.hypot(e.P[i] + 96, e.P[i + 1] - 84); if (q < b) { b = q; G.tajAt = [e.P[i], e.P[i + 1]]; } } }
   const pk = (n, s, o, y, c) => { const p = at(s, o); P.park(n, p[0], p[1], C.yaw + d.w.yaw + y, c); }; pk('scooter', -21, 1.6, 1.4); pk('cycle', -19.4, 1.5, 1.7); pk('car', -26, 1.9, 1.57, '#2f5f8f'); P.park('cfr', S[0] - 5, S[1] - .5, Math.PI); P.park('atv', S[0] + 4, S[1] - .5, Math.PI);

@@ -2,7 +2,7 @@
 
 This is an unofficial campus game, not made or approved by the college. The people and conversations are made up.
 
-Folder names are those inside the packed art, see `scripts/pack.py`.
+Folder names are inside `data/`.
 
 | What | From | Licence |
 | --- | --- | --- |
