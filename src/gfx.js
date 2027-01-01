@@ -1,6 +1,8 @@
 // Shared rendering helpers: uniforms, fog, sky, light and the painted textures.
 import * as T from '../vendor/three.module.min.js';
 export { T };
+/* skip work that adds nothing: lamps that are off or out of reach, and sun shadows on faces turned away from the sun */
+{ const C = T.ShaderChunk, n = 'lights_fragment_begin'; let c = C[n]; const a = c.indexOf('getPointLightInfo( pointLight'), b = c.indexOf('RE_Direct(', a), d = c.indexOf('getShadow( directionalShadowMap'), e = c.lastIndexOf('receiveShadow )', d); if (a > 0 && b > a && d > b && e > b) C[n] = c.slice(0, b) + 'if ( directLight.visible ) ' + c.slice(b, e) + 'receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 )' + c.slice(e + 15); }
 export const U = {
   uSunDir: { value: new T.Vector3(0, 1, 0) }, uGlow: { value: new T.Vector3() }, uSky: { value: new T.Vector3() }, uHor: { value: new T.Vector3() },
   uNight: { value: 0 }, uTime: { value: 0 }, uWet: { value: 0 }, uFar: { value: 600 }, uNoise: { value: null }, uWalk: { value: new T.Vector2() },
@@ -51,13 +53,14 @@ export class Sky {
     this.K = SK; this.sun = new T.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; const c = this.sun.shadow.camera; this.sun.shadow.mapSize.set(2048, 2048); this.ext(80); c.near = 10; c.far = 700; this.sun.shadow.bias = -.0004; this.sun.shadow.normalBias = .12; this.sun.shadow.radius = 2.2;
     this.hemi = new T.HemisphereLight(0xffffff, 0x888888, 0); scene.fog = new T.FogExp2(0xffffff, .0003); this.scene = scene; scene.add(this.sun, this.sun.target, this.hemi); const V = v => ({ value: v });
     this.u = { a: V(SK.t.day), b: V(SK.t.day), r: V(SK.t.rain), w: V(new T.Vector3()), z: V(new T.Vector3()), cap: V(200) };
-    this.mesh = new T.Mesh(new T.SphereGeometry(1, 40, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, toneMapped: false, uniforms: { ...U, ...this.u },
+    this.mesh = new T.Mesh(new T.SphereGeometry(1, 40, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, toneMapped: false, uniforms: { ...U, ...this.u },
       vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`,
       fragmentShader: `varying vec3 d; uniform sampler2D a,b,r,uNoise; uniform vec3 w,z,uHor,uGlow,uSunDir; uniform float cap,uNight,uTime;
       vec3 px(sampler2D t,vec3 v,float o){ float el=asin(clamp(v.y,-1.,1.))*57.29578; vec2 q=vec2(fract((atan(v.z,v.x)+o)/6.2831853),clamp((el+3.)/93.,.002,.999)); vec3 c=textureLod(t,q,0.).rgb; c*=c; return min(c/(1.004-c),vec3(cap)); }
       void main(){ vec3 v=normalize(d); vec3 c=vec3(0.); if(w.x>.001) c+=px(a,v,z.x)*w.x; if(w.y>.001) c+=px(b,v,z.y)*w.y; if(w.z>.001) c+=px(r,v,z.z)*w.z;
        vec3 hz=mix(uHor,uGlow,pow(max(dot(normalize(vec3(v.x,0.,v.z)),uSunDir),0.),5.)*.6); c=mix(hz,c,smoothstep(-.005,.11,v.y)*.75+.25*step(0.,v.y)); c+=vec3(1.,.62,.34)*.030*uNight*exp(-max(v.y,0.)*7.); gl_FragColor=vec4(c,1.); }` }));
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = -10; scene.add(this.mesh); this.A = new T.Color(); this.B = new T.Color();
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; // after everything solid, so hidden sky costs nothing
+    scene.add(this.mesh); this.A = new T.Color(); this.B = new T.Color();
   }
   ext(e) { const c = this.sun.shadow.camera; c.left = c.bottom = -e; c.right = c.top = e; c.updateProjectionMatrix(); this.e = e; }
   /** hour 0-24, rain 0-1 */

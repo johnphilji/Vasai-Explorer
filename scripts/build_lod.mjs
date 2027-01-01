@@ -1,0 +1,14 @@
+// Adds light versions of people and trees for use far away: only new index lists, the points are shared.
+// usage: node scripts/build_lod.mjs <folder with meshoptimizer's meshopt_simplifier.js>
+import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url';
+const { MeshoptSimplifier: S } = await import(pathToFileURL(path.join(process.argv[2], process.argv[3] || 'meshopt_simplifier.js'))); S.useExperimentalFeatures = true; await S.ready;
+const D = new URL('../data/', import.meta.url).pathname;
+function light(ix, pos, nrm, uv, n, want) { // pos in metres
+  const A = new Float32Array(n * 5); for (let i = 0; i < n; i++) { A.set(nrm.subarray(i * 3, i * 3 + 3), i * 5); A.set(uv.subarray(i * 2, i * 2 + 2), i * 5 + 3); }
+  let [r, e] = S.simplifyWithAttributes(ix, pos, 3, A, 5, [.15, .15, .15, .5, .5], null, want * 3, 1, []);
+if (r.length > want * 3 * 1.15) { for (const t of [.15, .1, .07, .05]) { const [q, f] = S.simplify(ix, pos, 3, want * 3, t, ['Prune']); if (q.length > want * 2.4 && q.length < r.length) { r = q; e = f; break; } } } return [r, e]; }
+function pack(file, work) { const J = JSON.parse(fs.readFileSync(`${D}${file}.json`)), B0 = fs.readFileSync(`${D}${file}.bin`), base = J.base ||= B0.length, out = [B0.subarray(0, base)]; let at = base; const put = a => { const b = Buffer.from(Uint16Array.from(a).buffer), o = at; out.push(b, Buffer.alloc((4 - b.length % 4) % 4)); at += b.length + (4 - b.length % 4) % 4; return [o, a.length]; };
+  const get = (T, [o, n]) => new T(new Uint8Array(B0.subarray(o, o + n * T.BYTES_PER_ELEMENT)).buffer); work(J, get, put); fs.writeFileSync(`${D}${file}.bin`, Buffer.concat(out)); fs.writeFileSync(`${D}${file}.json`, JSON.stringify(J)); console.log(file, B0.length, '->', at); }
+const grab = (get, p, n, k, step, sc) => { const q = get(k.T, p), o = new Float32Array(n * k.c); for (let i = 0; i < n; i++) for (let c = 0; c < k.c; c++) o[i * k.c + c] = q[i * step + c] * sc; return o; };
+if (fs.existsSync(`${D}people/people.json`)) pack('people/people', (J, get, put) => { for (const P of J.people) { const n = P.p[1] / 4, r = light(Uint32Array.from(get(Uint16Array, P.crowd)), grab(get, P.p, n, { T: Int16Array, c: 3 }, 4, 1 / 14000), grab(get, P.n, n, { T: Int8Array, c: 3 }, 4, 1 / 127), grab(get, P.uv, n, { T: Uint16Array, c: 2 }, 2, 1 / 65535), n, 620); P.far = put(r[0]); console.log(P.id, P.crowd[1] / 3, '->', r[0].length / 3, r[1].toFixed(4)); } });
+pack('models/models', (J, get, put) => { for (const P of J.tree.parts) { const w = { wood: 520, twig: 700 }[P.name]; if (!w) continue; const n = P.p[1] / 3, r = light(Uint32Array.from(get(Uint16Array, P.i)), grab(get, P.p, n, { T: Int16Array, c: 3 }, 3, P.k), grab(get, P.n, n, { T: Int8Array, c: 3 }, 3, 1 / 127), grab(get, P.u, n, { T: Uint16Array, c: 2 }, 2, 1 / 65535), n, w); P.i2 = put(r[0]); console.log(P.name, P.i[1] / 3, '->', r[0].length / 3, r[1].toFixed(4)); } });

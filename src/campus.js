@@ -1,5 +1,6 @@
 // The grounds of Fr. CRCE as seen on a walking tour: entrance plaza, west lane, school wing, workshop, open ground.
 // Outlines come from the map; colours, materials and what stands where come from the tour; heights and small spacings are judged by eye.
+import { merge } from './lod.js';
 import { T, U, mk, col, hash, clamp, lerp } from './gfx.js';
 import { Geo, MAT, wall, rect, wbox, holed, orient, inPoly, sign, cv, tex } from './build.js';
 import { prop, vehicle } from './props.js';
@@ -34,7 +35,7 @@ export function buildCampus(C, scene) {
     { const cg = new T.BufferGeometry(), v = P.flat(), ix = []; for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i; ix.push(a, a + 1, a + NU + 1, a + 1, a + NU + 2, a + NU + 1); } cg.setAttribute('position', new T.Float32BufferAttribute(v, 3)); cg.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(v.length).fill(1), 3)); cg.setIndex(ix); cg.computeVertexNormals(); const m = new T.Mesh(cg, MAT.cloth); m.castShadow = true; m.receiveShadow = true; g.add(m); }
     const tubes = [], tb = (pts, r) => tubes.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 18, r, 7)); const at = (x, z, dy) => { const w = lw(x, z); return [w[0], hy(clamp(x, x0, x1 - .01), clamp(z, zB, zA)) + dy, w[1]]; };
     for (let b = 0; b <= nb; b++) { const x = x0 + b * bw; tb([at(x, zA + 1.1, -.1), at(x, zA, -.12), at(x, -41.6, -.14), at(x, -44.6, -.14), at(x, zB, -.14)], .055); tb([at(x, zA + 1.2, -.75), at(x, -41.6, -.62), at(x, -44.6, -.62), at(x, zB, -.9)], .035); for (let j = 0; j < 6; j++) { const z = lerp(zA, zB, (j + .5) / 6); tb([at(x, z, -.14), at(x, z - .7, -.62)], .018); } const w = lw(x, zB); geo('solid').block(w[0] - .07, w[0] + .07, 0, 5.05, w[1] - .07, w[1] + .07, col('#e6dfc9')); ct.addBox(w[0], w[1], .3, .3, 0, 6); if (b < nb) { const c = x + bw / 2; for (const [a, d] of [[x, zA], [x + bw, zA], [x, zB], [x + bw, zB]]) tb([at(a, d, -.14), at((a + c) / 2, (d - 43.15) / 2, -.1), at(c, -43.15, -.05)], .032); const q = lw(c, -43.15); geo('solid').block(q[0] - .09, q[0] + .09, hy(c, -43.15) - .7, hy(c, -43.15) + .1, q[1] - .09, q[1] + .09, col('#e6dfc9')); } }
-    tb([at(x0, zB, -.1), at(x0 + bw, zB, -.1), at(x0 + bw * 2, zB, -.1), at(x0 + bw * 3, zB, -.1), at(x1, zB, -.1)], .05); const tm = mk(new T.MeshStandardMaterial({ color: 0xe6dfc9, roughness: .5 }), 'tbm'); for (const t of tubes) { const m = new T.Mesh(t, tm); m.castShadow = true; g.add(m); }
+    tb([at(x0, zB, -.1), at(x0 + bw, zB, -.1), at(x0 + bw * 2, zB, -.1), at(x0 + bw * 3, zB, -.1), at(x1, zB, -.1)], .05); const tm = mk(new T.MeshStandardMaterial({ color: 0xe6dfc9, roughness: .5 }), 'tbm'); { const m = new T.Mesh(merge(tubes), tm); m.castShadow = true; g.add(m); }
     for (const [x, z] of [[2, -39.4], [12.6, -39.5], [15.4, -39.4]]) put('plant', ...lw(x, z), x, .15); C.mats = [[9.9, -39.7, 1.8, 1.0, '#1d6b52'], [6.2, -39.4, 1.5, .8, '#8f1f22']].map(([x, z, w, d, k]) => { const q = [[-w, -d], [w, -d], [w, d], [-w, d]].flatMap(([a, b]) => lw(x + a / 2, z + b / 2)); geo('solid').flat(q, .165, col(k)); });
   }
   /* ---- buildings ---- */

@@ -18,3 +18,7 @@ Walk with W A S D, look with the mouse, E to talk or use, M for the map, Tab for
 Art and its licences: see [CREDITS.md](CREDITS.md).
 
 Map data: OpenStreetMap contributors (ODbL) and Overture Maps. Lab names and room numbers: frcrce.ac.in. Where rooms sit on each floor is assumed.
+
+## Speed
+
+`src/lod.js` decides before each frame what is in sight and how much detail it needs, and light versions throw the shadows. `scripts/build_lod.mjs` makes those light versions of people and trees; run it after `build_people.py` or `build_models.py`. In the menu, Graphics: automatic lowers sharpness first and quality second when a device falls behind.

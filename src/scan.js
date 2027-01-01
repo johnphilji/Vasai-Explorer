@@ -36,7 +36,7 @@ export function surf(name, m, { gain = 1, soft = 0, bump = 1, rough = [1, 0], fl
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.02,.62),smoothstep(.45,.7,m2)*.6);
 #endif
 #ifdef S_OUT
-  float up=smoothstep(.6,.9,abs(sG.y)); sPud=smoothstep(.47,.60,texture2D(uNoise,sWP.xz*.037+.4).r*.75+(1.-sc.r)*.12)*uWet*up; diffuseColor.rgb*=1.-uWet*mix(.18,.42,up)*(1.-sPud*.2);
+  float up=smoothstep(.6,.9,abs(sG.y)); if(uWet>0.) sPud=smoothstep(.47,.60,texture2D(uNoise,sWP.xz*.037+.4).r*.75+(1.-sc.r)*.12)*uWet*up; diffuseColor.rgb*=1.-uWet*mix(.18,.42,up)*(1.-sPud*.2);
 #endif
  }`],
     ['roughnessmap_fragment', `float roughnessFactor=clamp(sNR.b*uGR.y+uGR.z,.04,1.);

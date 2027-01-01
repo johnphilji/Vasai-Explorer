@@ -8,6 +8,7 @@ export const noise = (S, cells, r) => { const v = Float32Array.from({ length: ce
 export const paint = (S, f) => { const [c, g] = cv(S, S), I = g.createImageData(S, S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const p = f(x, y), i = (y * S + x) * 4; I.data[i] = p[0]; I.data[i + 1] = p[1]; I.data[i + 2] = p[2]; I.data[i + 3] = 255; } g.putImageData(I, 0, 0); return [c, g]; };
 export const normal = (S, h, k) => { const H = new Float32Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = h(x, y); return tex(paint(S, (x, y) => { const dx = (H[y * S + (x + 1) % S] - H[y * S + (x + S - 1) % S]) * k, dy = (H[((y + 1) % S) * S + x] - H[((y + S - 1) % S) * S + x]) * k, l = Math.hypot(dx, dy, 1); return [127 - dx / l * 127, 127 + dy / l * 127, 127 + 127 / l]; })[0], 0); };
 /** triangles with uv in metres and a colour each */
+/** drawn after the things that stand on it */ export const GROUND = new Set();
 export class Geo {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
   quad(a, b, c, d, k, uv, n) { const o = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d); if (!n) { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); } for (let i = 0; i < 4; i++) { this.n.push(n[0], n[1], n[2]); this.c.push(k.r, k.g, k.b); } this.u.push(...uv); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
@@ -17,7 +18,7 @@ export class Geo {
   flat(P, y, k, down = 0, holes = []) { const V = [P, ...holes].map(r => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(new T.Vector2(r[i], r[i + 1])); return a; }); if (T.ShapeUtils.isClockWise(V[0])) V[0].reverse(); for (const h of V.slice(1)) if (!T.ShapeUtils.isClockWise(h)) h.reverse(); const A = V.flat(), o = this.p.length / 3; for (const v of A) { this.p.push(v.x, y, v.y); this.n.push(0, down ? -1 : 1, 0); this.u.push(v.x, v.y); this.c.push(k.r, k.g, k.b); } for (const [a, b, c] of T.ShapeUtils.triangulateShape(V[0], V.slice(1))) down ? this.i.push(o + a, o + b, o + c) : this.i.push(o + a, o + c, o + b); }
   get size() { return this.i.length; }
   geo() { const g = new T.BufferGeometry(); for (const [n, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(n, new T.Float32BufferAttribute(a, s)); g.setIndex(this.i); return g; }
-  mesh(m, cast = true, recv = true) { const o = new T.Mesh(this.geo(), m); o.castShadow = cast; o.receiveShadow = recv; return o; }
+  mesh(m, cast = true, recv = true) { const o = new T.Mesh(this.geo(), m); o.castShadow = cast; o.receiveShadow = recv; if (GROUND.has(m)) o.renderOrder = 4; return o; }
 }
 export const area = P => { let s = 0; for (let i = 0; i < P.length; i += 2) { const j = (i + 2) % P.length; s += P[i] * P[j + 1] - P[j] * P[i + 1]; } return s / 2; };
 /** ring ordered so that wall() normals point outwards */
@@ -42,6 +43,7 @@ export function initMats() {
   MAT.mark = surf('road', 3.2, { gain: 1.7, bump: 1, flags: 'out', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
   MAT.grass = surf('grass', 2.4, { gain: .95, color: 0xd6cfa2, bump: 1.4, flags: 'out lawn', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   MAT.dirt = surf('dirt', 3, { gain: 2.3, soft: .35, color: 0xe6d9bd, bump: 1.3, flags: 'out' });
+  for (const n of ['dirt', 'road', 'pave', 'grass']) if (MAT[n]) GROUND.add(MAT[n]);
   MAT.stone = surf('stone', 2.8, { gain: 1.9, bump: 1.4, flags: 'out wall', stain: .5 });
   MAT.floor = surf('floor', 2.4, { gain: .95, soft: .35, color: 0xfff3de, bump: .4, rough: [.3, .16], flags: 'laid' });
   MAT.slat = surf('wood', [.9, 1.6], { gain: 1.0, bump: .5, rough: [.6, .2] });
