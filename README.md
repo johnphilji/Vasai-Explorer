@@ -8,7 +8,8 @@ Run it with any static server from this folder, then open http://localhost:8000
 
 Walk with W A S D, look with the mouse, E to talk or use, M for the map, Tab for things to do.
 
-- `src/college.js` the main building, its nine floors and the campus grounds
+- `src/college.js` the main building and its nine floors
+- `src/campus.js` the campus grounds; `src/yard.js` the technical school, workshop, sunken court and yard
 - `src/city.js` Bandra around it, collisions and routes
 - `src/play.js` the activities, `src/life.js` timetable, tasks and conversations
 - `src/kit.js` scanned models, plants and cars, `src/scan.js` scanned surfaces and skies, `src/folk.js` people

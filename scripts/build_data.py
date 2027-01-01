@@ -17,6 +17,7 @@ for r,g in T('building'):
     n=nm(r) or ''
     if n in('Taj Lands End','Taj Bandstand'): plots[n]=ring(g.exterior.coords); continue
     if n=='Bandra Fort': O['fort']=ring(polys(g)[0].exterior.coords); continue
+    if r['class']=='college' and g.centroid.distance(Point(50,0))<20: O['school']=ring(g.exterior.coords); continue   # Fr. Agnel Technical School, next to the main building
     if r['class']=='college' or 'Agnel Ashram' in n: O['main' if g.centroid.distance(Point(-2,-19))<8 else 'tech' if r['class']=='college' else 'ashram']=ring(g.exterior.coords); continue
     if not V.contains(g.centroid) or r['class'] in('roof',) : continue
     for p in polys(g):
